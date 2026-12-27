@@ -95,15 +95,9 @@ struct ContentView: View {
                 schedulePage
             }
         }
-        .onAppear {
-            showRandomCompliment()
-        }
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
-        }
+        .onAppear { showRandomCompliment() }
+        .sheet(isPresented: $showSettings) { SettingsView() }
     }
-
-    // MARK: - Онбординг
 
     private var onboardingView: some View {
         VStack(spacing: 20) {
@@ -124,9 +118,7 @@ struct ContentView: View {
                 nameFocused = false
                 if onboardStep == 1 {
                     let name = myNameInput.trimmingCharacters(in: .whitespaces)
-                    if !name.isEmpty {
-                        onboardStep = 2
-                    }
+                    if !name.isEmpty { onboardStep = 2 }
                 } else {
                     let my = myNameInput.trimmingCharacters(in: .whitespaces)
                     let her = herNameInput.trimmingCharacters(in: .whitespaces)
@@ -150,13 +142,10 @@ struct ContentView: View {
         .background(Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea())
     }
 
-    // MARK: - Расписание
-
     private var schedulePage: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 12) {
-                topControls
-                    .padding(.horizontal)
+                topControls.padding(.horizontal)
 
                 if hasSchedule {
                     panelsView
@@ -165,8 +154,7 @@ struct ContentView: View {
                         .opacity(1 - min(abs(dragOffset) / 300, 0.5))
                         .gesture(swipeGesture)
                 } else {
-                    emptyScheduleView
-                        .padding(.horizontal)
+                    emptyScheduleView.padding(.horizontal)
                 }
 
                 Button(action: { showImporter = true }) {
@@ -250,9 +238,7 @@ struct ContentView: View {
             }
 
             Button(action: {
-                if currentDayOffset != 0 {
-                    currentDayOffset = 0
-                }
+                if currentDayOffset != 0 { currentDayOffset = 0 }
             }) {
                 Text(dayTitle)
                     .font(.subheadline.bold())
@@ -363,9 +349,7 @@ struct ContentView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                         currentDayOffset += direction
                         dragOffset = direction > 0 ? width : -width
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            dragOffset = 0
-                        }
+                        withAnimation(.easeInOut(duration: 0.2)) { dragOffset = 0 }
                     }
                 } else {
                     withAnimation(.easeInOut(duration: 0.2)) { dragOffset = 0 }
@@ -381,9 +365,7 @@ struct ContentView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             currentDayOffset += delta
             dragOffset = delta > 0 ? width : -width
-            withAnimation(.easeInOut(duration: 0.2)) {
-                dragOffset = 0
-            }
+            withAnimation(.easeInOut(duration: 0.2)) { dragOffset = 0 }
         }
     }
 
@@ -422,13 +404,8 @@ struct ContentView: View {
         return store.sortLessons(store.filterForWeek(list, weekType: weekType))
     }
 
-    private var nowMin: Int {
-        ScheduleStore.shared.nowMinutes()
-    }
-
-    private var isToday: Bool {
-        currentDayOffset == 0
-    }
+    private var nowMin: Int { ScheduleStore.shared.nowMinutes() }
+    private var isToday: Bool { currentDayOffset == 0 }
 
     private var myHighlight: Int? {
         guard isToday else { return nil }
@@ -493,3 +470,117 @@ struct ContentView: View {
                                 .background(normalBg)
                                 .cornerRadius(12)
                         } else {
+                            ForEach(Array(lessons.enumerated()), id: \.offset) { index, lesson in
+                                let parts = lesson.timeRange.components(separatedBy: CharacterSet(charactersIn: "–-—"))
+                                let startMin = ScheduleStore.shared.parseTimeToMinutes(parts.first ?? "")
+                                let endMin = parts.count > 1 ? (ScheduleStore.shared.parseTimeToMinutes(parts[1]) ?? startMin) : startMin
+                                let isPast = isToday && endMin != nil && nowMin > endMin!
+                                let isHighlighted = isToday && highlight == index && !isPast
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack {
+                                        Text(lesson.timeRange)
+                                            .font(.system(size: 12, weight: .bold))
+                                            .foregroundColor(isHighlighted ? .white : (isPast ? pastText : normalText))
+                                        Spacer()
+                                        if isHighlighted {
+                                            Text(isNow ? "В процессе" : "Скоро")
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundColor(Color(red: 0.42, green: 0.13, blue: 0.27))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Color(red: 1.0, green: 0.96, blue: 0.62))
+                                                .cornerRadius(6)
+                                        }
+                                    }
+                                    Text(lesson.subject)
+                                        .font(.system(size: 13, weight: isHighlighted ? .bold : .regular))
+                                        .foregroundColor(isHighlighted ? .white : (isPast ? pastText : normalText))
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(8)
+                                .background(
+                                    isHighlighted
+                                        ? (isNow
+                                            ? AnyShapeStyle(LinearGradient(
+                                                colors: [Color(red: 1.0, green: 0.25, blue: 0.5), Color(red: 1.0, green: 0.44, blue: 0.57)],
+                                                startPoint: .topLeading, endPoint: .bottomTrailing))
+                                            : AnyShapeStyle(LinearGradient(
+                                                colors: [Color(red: 0.16, green: 0.71, blue: 0.96), Color(red: 0.31, green: 0.76, blue: 0.97)],
+                                                startPoint: .topLeading, endPoint: .bottomTrailing)))
+                                        : AnyShapeStyle(normalBg)
+                                )
+                                .cornerRadius(12)
+                                .opacity(isPast ? 0.5 : 1.0)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .cornerRadius(16)
+        .clipped()
+    }
+
+    private var complimentPage: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 1.0, green: 0.89, blue: 0.94),
+                    Color(red: 0.91, green: 0.85, blue: 1.0)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ).ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Button(action: { showCompliments = false }) {
+                    Text("← Расписание")
+                        .font(.subheadline.bold())
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Color(red: 1.0, green: 0.48, blue: 0.64))
+                        .cornerRadius(12)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Spacer()
+
+                VStack(spacing: 14) {
+                    Text("💖").font(.system(size: 54))
+                    Text(compliment)
+                        .font(.system(size: 25, weight: .bold))
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(Color(red: 0.42, green: 0.13, blue: 0.27))
+                        .padding(.horizontal, 22)
+                    Text("нажми, чтобы получить ещё комплимент ✨")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(red: 0.64, green: 0.34, blue: 0.47))
+                }
+                .padding(.vertical, 20)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity)
+                .background(Color.white.opacity(0.38))
+                .cornerRadius(28)
+                .padding(.horizontal, 20)
+                .onTapGesture { showRandomCompliment() }
+
+                Spacer()
+            }
+            .padding(.top, 60)
+        }
+    }
+
+    private func showRandomCompliment() {
+        guard !compliments.isEmpty else { return }
+        var idx = Int.random(in: 0..<compliments.count)
+        if compliments.count > 1 && idx == lastComplimentIndex {
+            idx = (idx + 1) % compliments.count
+        }
+        lastComplimentIndex = idx
+        compliment = compliments[idx]
+    }
+}
