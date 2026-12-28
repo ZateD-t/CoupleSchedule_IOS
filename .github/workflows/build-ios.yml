@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
       - name: Checkout
@@ -15,7 +15,9 @@ jobs:
 
       - name: Generate app icon
         run: |
-          python3 -m pip install pillow
+          python3 -m venv /tmp/iconvenv
+          source /tmp/iconvenv/bin/activate
+          pip install pillow
           python3 make_icon.py
 
       - name: Install XcodeGen
