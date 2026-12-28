@@ -6,8 +6,12 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: macos-15-large
+   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout
